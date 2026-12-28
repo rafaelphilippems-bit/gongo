@@ -1,0 +1,11 @@
+{
+  "name": "gongo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test testes/nucleo.test.mjs",
+    "icones": "node ferramentas/gerar-icones.mjs",
+    "servir": "node ferramentas/servir.mjs"
+  }
+}
