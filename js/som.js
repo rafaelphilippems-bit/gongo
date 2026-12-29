@@ -2,10 +2,22 @@
 // pede o foco de áudio e pausaria o Spotify; o Web Audio toca por cima da música.
 import { avisos } from './nucleo.js';
 
-const INICIO_SINO = 0.14; // silêncio no começo do arquivo
-let ctx, saida, sino, marcados = [], ate = 0, aoVoltar = null;
+const INICIO_GONGO = 0.14; // silêncio no começo do arquivo
+let ctx, saida, gongo, marcados = [], ate = 0, aoVoltar = null;
 
 const arquivo = fetch('sons/sino.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+
+/** A gravação do gongo é baixa. Satura de leve para soar bem mais forte sem passar do limite. */
+function reforcar(b) {
+  if (!b) return b;
+  for (let k = 0; k < b.numberOfChannels; k++) {
+    const x = b.getChannelData(k);
+    let pico = 0;
+    for (const v of x) pico = Math.max(pico, Math.abs(v));
+    if (pico) for (let i = 0; i < x.length; i++) x[i] = Math.tanh(2.5 * x[i] / pico) * .95;
+  }
+  return b;
+}
 
 /** Precisa ser chamado a partir de um toque na tela. */
 export async function ligar(volume) {
@@ -15,9 +27,12 @@ export async function ligar(volume) {
     const limite = ctx.createDynamicsCompressor();
     limite.threshold.value = -4; limite.ratio.value = 16; limite.attack.value = 0.002;
     saida = ctx.createGain();
-    saida.connect(limite).connect(ctx.destination);
+    // O compressor compensa o ganho por conta própria; esta folga evita distorcer na saída.
+    const folga = ctx.createGain();
+    folga.gain.value = 0.7;
+    saida.connect(limite).connect(folga).connect(ctx.destination);
     ctx.onstatechange = () => { if (ctx.state === 'running') aoVoltar?.(); };
-    arquivo.then((b) => b && ctx.decodeAudioData(b)).then((b) => { sino = b; aoVoltar?.(); }).catch(console.error);
+    arquivo.then((b) => b && ctx.decodeAudioData(b)).then((b) => { gongo = reforcar(b); aoVoltar?.(); }).catch(console.error);
   }
   volumeEm(volume);
   if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 400))]);
@@ -41,16 +56,18 @@ function nota(freq, em, dur, vol, tipo = 'sine') {
   guardar(o);
 }
 function bater(em) {
-  if (!sino) { nota(1240, em, 0.9, 0.6, 'triangle'); nota(1870, em, 0.6, 0.25); return; }
+  // Se o arquivo não carregar, um som sintetizado assume o lugar.
+  if (!gongo) { nota(1240, em, 0.9, 0.8, 'triangle'); nota(1870, em, 0.6, 0.4); return; }
   const s = ctx.createBufferSource();
-  s.buffer = sino; s.connect(saida); s.start(em, INICIO_SINO);
+  s.buffer = gongo; s.connect(saida); s.start(em, INICIO_GONGO);
   guardar(s);
 }
+// O número de toques diz o que aconteceu sem olhar a tela: 1 começa, 2 descansa, 4 acabou.
 const TOQUES = {
-  sino: (t) => bater(t),
-  fim: (t) => { bater(t); bater(t + 0.55); bater(t + 1.1); },
-  descanso: (t) => { nota(294, t, 0.45, 0.6, 'triangle'); nota(196, t + 0.2, 0.7, 0.7, 'triangle'); },
-  bipe: (t) => nota(988, t, 0.12, 0.45),
+  inicio: bater,
+  descanso: (t) => { bater(t); bater(t + 0.7); },
+  fim: (t) => [0, 0.7, 1.4, 2.1].forEach((s) => bater(t + s)),
+  bipe: (t) => nota(988, t, 0.14, 1.2, 'triangle'),
 };
 export const tocar = (som) => { if (ctx) TOQUES[som](ctx.currentTime + 0.03); };
 

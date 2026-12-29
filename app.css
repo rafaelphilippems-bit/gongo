@@ -201,6 +201,7 @@ dialog::backdrop { background: none; }
 .puxador { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--fraca); opacity: .5; margin: -10px auto 16px; }
 dialog h2 { margin: 0 0 6px; font-size: 1.3125rem; }
 dialog .botoes { margin-top: 20px; }
+.cartao { display: block; width: auto; height: min(52vh, 560px); aspect-ratio: 9 / 16; margin: 16px auto 0; border-radius: 16px; outline: 1px solid var(--linha); }
 #aviso { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--tinta); color: var(--fundo); padding: 12px 18px; border-radius: 14px; opacity: 0; transition: opacity .2s, transform .4s var(--mola); pointer-events: none; z-index: 9; width: max-content; max-width: calc(100vw - 40px); }
 body.rodando #aviso { bottom: auto; top: calc(90px + env(safe-area-inset-top)); }
 #aviso.on { opacity: 1; transform: translate(-50%, 0); }

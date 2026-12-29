@@ -5,6 +5,7 @@ import { icones } from './icones.js';
 import { dados, gravar, novoId, salvarTreino, salvarRegistro, remover, acharTreino, acharRegistro, lerSessao, gravarSessao, textoBackup, restaurar } from './dados.js';
 import { $, esc, tintaSobre, corNaTela, noturno, anel, passo, avisar } from './visual.js';
 import { perguntar } from './folha.js';
+import { desenharCartao } from './imagem.js';
 import { poucoMovimento } from './mola.js';
 
 const tela = $('#tela'), abas = $('#abas');
@@ -158,7 +159,7 @@ const TELAS = {
       ${dados.ajustes.peso ? '' : `<label class="entrada" data-e="peso"><span>Seu peso (kg)</span><input data-peso inputmode="decimal" autocomplete="off" placeholder="Ex.: 78"><span class="dica">Só para estimar as calorias. Fica guardado neste telefone.</span></label>`}
       <div class="entrada"><span id="rot-esf">Esforço, de 1 (leve) a 10 (máximo)</span><div class="esforco" role="group" aria-labelledby="rot-esf">${Array.from({ length: 10 }, (_, i) => `<button data-a="esforco" data-v="${i + 1}" aria-pressed="${r.esforco === i + 1}">${i + 1}</button>`).join('')}</div></div>
       <label class="entrada"><span>Observação</span><textarea data-reg="nota" maxlength="500" placeholder="Como foi o treino?">${esc(r.nota)}</textarea></label>
-      <div class="botoes"><button class="botao forte" data-a="salvar-registro">Salvar</button><button class="botao perigo" data-a="apagar-registro">Apagar registro</button></div>`;
+      <div class="botoes"><button class="botao forte" data-a="salvar-registro">Salvar</button><button class="botao" data-a="compartilhar">${icones.compartilhar}Compartilhar imagem</button><button class="botao perigo" data-a="apagar-registro">Apagar registro</button></div>`;
     dicasRegistro(r);
   },
 
@@ -186,7 +187,7 @@ const TELAS = {
       <div class="campo"><label for="peso"><strong>Seu peso (kg)</strong><br><span class="fraca menor">Para estimar as calorias</span></label><span class="passo"><input id="peso" data-peso inputmode="decimal" autocomplete="off" placeholder="0" style="width:110px;background:var(--faixa)" value="${a.peso ? n.num(a.peso, 1) : ''}"></span></div>
       <h2>Avisos do treino</h2>
       <div class="campo" style="display:block"><label for="vol"><strong>Volume dos avisos</strong><br><span class="fraca menor">Em relação à música. O volume geral é o do telefone.</span></label><input id="vol" type="range" min="10" max="100" step="5" value="${a.volume}" data-volume></div>
-      ${chave('sino', 'Sino', 'No início de cada exercício e no fim do treino')}
+      ${chave('sino', 'Gongo', '1 toque no início, 2 no descanso e 4 no fim do treino')}
       ${chave('bipes', 'Bipes nos 3 segundos finais')}
       ${chave('vibrar', 'Vibração')}
       ${chave('voz', 'Voz', 'Diz "Pula!", "Descansa" e "Último round"')}
@@ -340,6 +341,11 @@ function desenharGrafico(regs) {
 }
 
 /* ---------- Ações ---------- */
+function baixarArquivo(blob, nome) {
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement('a'), { href: url, download: nome }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 const ACOES = {
   aba: ({ v }) => { if (v === 'progresso') pf.sel = null; trocar({ v }); },
   voltar: () => (rota.fim ? trocar({ v: 'progresso' }) : history.back()),
@@ -390,6 +396,28 @@ const ACOES = {
     avisar('Treino registrado');
     rota.fim ? trocar({ v: 'progresso' }) : history.back();
   },
+  compartilhar: async (_, b) => {
+    const r = acharRegistro(rota.id);
+    if (b.disabled) return;
+    b.disabled = true;
+    try {
+      const cartao = await desenharCartao(r);
+      const blob = await new Promise((ok) => cartao.toBlob(ok, 'image/png'));
+      const arquivo = new File([blob], `gongo-${n.chaveDia(new Date(r.em))}.png`, { type: 'image/png' });
+      const pode = !!navigator.canShare?.({ files: [arquivo] });
+      cartao.className = 'cartao';
+      cartao.setAttribute('role', 'img');
+      cartao.setAttribute('aria-label', `${r.nome}: ${n.tempo(r.ativo + r.descanso)}. ${n.itensDoCartao(r).map((x) => x.join(' ')).join(', ')}`);
+      const v = await perguntar('Sua imagem', 'Pronta para Stories e status, em 9:16.', [
+        ...(pode ? [{ valor: 'enviar', texto: 'Compartilhar', tipo: 'forte' }] : []),
+        { valor: 'baixar', texto: 'Salvar imagem', tipo: pode ? '' : 'forte' }], cartao);
+      if (v === 'enviar') await navigator.share({ files: [arquivo] });
+      if (v === 'baixar') { baixarArquivo(arquivo, arquivo.name); avisar('Imagem enviada para a pasta Downloads'); }
+    } catch (e) {
+      // Fechar o menu do Android sem escolher um app não é erro.
+      if (e.name !== 'AbortError') { console.error(e); avisar('Não foi possível compartilhar. Tente salvar a imagem.'); }
+    } finally { b.disabled = false; }
+  },
   'apagar-registro': () => {
     const desfazer = remover('registros', rota.id);
     rota.fim ? trocar({ v: 'progresso' }) : history.back();
@@ -416,17 +444,14 @@ const ACOES = {
     if (a.vibrar) navigator.vibrate?.(350);
     setTimeout(() => {
       if (a.bipes) [0, 700, 1400].forEach((t) => setTimeout(() => som.tocar('bipe'), t));
-      if (a.sino) setTimeout(() => som.tocar('sino'), 2100);
-      if (a.voz) setTimeout(() => som.falar('Pula!'), 2800);
+      if (a.sino) { setTimeout(() => som.tocar('inicio'), 2100); setTimeout(() => som.tocar('descanso'), 4600); }
+      if (a.voz) setTimeout(() => som.falar('Pula!'), 3500);
     }, 150);
   },
   instalar: async () => { const p = pedidoInstalar; pedidoInstalar = null; await p?.prompt(); mostrar(rota); },
   adiar: () => { dados.ajustes.avisoBackup = Date.now(); gravar(); corpoProgresso(); },
   exportar: () => {
-    const url = URL.createObjectURL(new Blob([textoBackup()], { type: 'application/json' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `gongo-${n.chaveDia(new Date())}.json` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    baixarArquivo(new Blob([textoBackup()], { type: 'application/json' }), `gongo-${n.chaveDia(new Date())}.json`);
     dados.ajustes.ultimoBackup = Date.now(); gravar();
     avisar('Cópia enviada para a pasta Downloads');
     mostrar(rota);

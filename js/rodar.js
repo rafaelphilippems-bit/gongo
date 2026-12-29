@@ -104,7 +104,7 @@ function trocarFase(anunciar) {
     const frase = f.tipo === 'preparo' ? 'Prepara' : f.tipo === 'descanso' ? 'Descansa'
       : (abre && f.round === s.t.rounds && s.t.rounds > 1 ? 'Último round. ' : '') + (f.nome === n.MODALIDADES[f.mod].nome ? n.MODALIDADES[f.mod].voz : f.nome);
     const de = s.i;
-    setTimeout(() => { if (s?.i === de && s.rodando) som.falar(frase); }, 700);
+    setTimeout(() => { if (s?.i === de && s.rodando) som.falar(frase); }, 1400); // depois do gongo
   }
 }
 
@@ -242,10 +242,10 @@ export function montarRegistro({ treino, ac, em }) {
 function concluir(comSinal) {
   const { t, ac, em } = s, aj = dados.ajustes;
   if (comSinal) {
-    // No fim natural os sinos já estão agendados; no "Finalizar" é preciso tocá-los agora.
+    // No fim natural o gongo já está agendado; no "Finalizar" é preciso tocá-lo agora.
     if (s.pos < s.linha.total) { som.silenciar(); if (aj.sino) som.tocar('fim'); }
     if (aj.vibrar) navigator.vibrate?.([400, 150, 400, 150, 600]);
-    if (aj.voz) setTimeout(() => som.falar('Treino concluído'), 2200);
+    if (aj.voz) setTimeout(() => som.falar('Treino concluído'), 3300);
   }
   const fim = aoFim;
   parar();

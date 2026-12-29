@@ -21,7 +21,8 @@ const NEON = {
   '#5B4BD6': '#7F70FF', '#4A6078': '#9DBBE0', '#946B2D': '#E5AE52', '#7CC242': '#5DFF4F', '#FFB000': '#FFD21F',
 };
 export const noturno = () => document.documentElement.dataset.tema === 'escuro';
-export const corNaTela = (hex) => (noturno() && NEON[hex]) || hex;
+export const neon = (hex) => NEON[hex] || hex;
+export const corNaTela = (hex) => (noturno() ? neon(hex) : hex);
 
 const circulo = (r, esp, extra = '') => `<circle cx="180" cy="180" r="${r}" pathLength="1000" stroke-width="${+esp.toFixed(1)}"${extra}/>`;
 const nucleoAceso = (r, esp) => circulo(r, esp * .8) + circulo(r, esp * .28, ' class="miolo"');

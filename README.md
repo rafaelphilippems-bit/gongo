@@ -27,8 +27,9 @@ Aumente `VERSAO` em `sw.js` a cada publicação. O telefone baixa a versão nova
 
 - `js/nucleo.js`: tempo, calorias, sequência e recordes (sem tela, com testes)
 - `js/rodar.js`: treino em andamento, anéis, cadeado e tela acesa
-- `js/som.js`: sino, bipes e voz
+- `js/som.js`: gongo, bipes e voz
+- `js/imagem.js`: imagem 9:16 para compartilhar
 - `js/mola.js` e `js/folha.js`: movimento por molas e folha inferior arrastável
 - `js/dados.js`: treinos prontos, armazenamento e backup
 - `js/app.js`: demais telas
-- `sons/sino.mp3`: confirme a licença do arquivo antes de publicar
+- `sons/sino.mp3` (o gongo): confirme a licença do arquivo antes de publicar

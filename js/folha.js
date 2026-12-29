@@ -23,12 +23,13 @@ function fechar(valor, velocidade = 0) {
   r(valor);
 }
 
-/** Pergunta com botões. Resolve com o valor escolhido, ou null se for dispensada. */
-export function perguntar(titulo, corpo, botoes) {
+/** Pergunta com botões. Resolve com o valor escolhido, ou null se for dispensada. `peca` é um elemento mostrado antes dos botões. */
+export function perguntar(titulo, corpo, botoes, peca) {
   responder?.(null);
   if (d.open) d.close();
   d.inert = false;
   d.innerHTML = `<i class="puxador" aria-hidden="true"></i><h2 id="folha-t">${esc(titulo)}</h2><p class="fraca">${esc(corpo)}</p><div class="botoes">${botoes.map((b) => `<button class="botao ${b.tipo || ''}" value="${b.valor}">${esc(b.texto)}</button>`).join('')}</div>`;
+  if (peca) $('.botoes', d).before(peca);
   d.setAttribute('aria-labelledby', 'folha-t');
   d.showModal();
   altura = d.offsetHeight || 1;

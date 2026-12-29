@@ -86,7 +86,7 @@ export function indiceEm(linha, pos) {
 export function avisos(linha) {
   const lista = [];
   for (const f of linha.fases) {
-    if (f.tipo === 'ativo') lista.push({ em: f.inicio, som: 'sino' });
+    if (f.tipo === 'ativo') lista.push({ em: f.inicio, som: 'inicio' });
     if (f.tipo === 'descanso') lista.push({ em: f.inicio, som: 'descanso' });
     for (const s of [3, 2, 1]) if (f.fim - s * 1000 > f.inicio) lista.push({ em: f.fim - s * 1000, som: 'bipe' });
   }
@@ -143,6 +143,24 @@ export function estimarCalorias(reg, peso) {
     metSeg += s * met;
   }
   return Math.round((metSeg / 60) * 3.5 * peso / 200);
+}
+
+/** Até seis números para a imagem compartilhada, só os que existem, do mais ao menos importante. */
+export function itensDoCartao(r) {
+  const ppm = pulosPorMinuto(r), rit = ritmo(r);
+  return [
+    r.pulos && ['Pulos', num(r.pulos)],
+    r.distancia && ['Quilômetros', num(r.distancia, 2)],
+    r.reps && ['Repetições', num(r.reps)],
+    r.calorias && ['Calorias', `${r.estimado ? '≈ ' : ''}${num(r.calorias)}`],
+    ['Início', new Date(r.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })],
+    ['Tempo ativo', tempo(r.ativo)],
+    r.planejados && ['Rounds', r.rounds === r.planejados ? String(r.rounds) : `${r.rounds}/${r.planejados}`],
+    ppm && ['Pulos por minuto', num(ppm)],
+    rit && ['Ritmo por km', tempo(rit)],
+    r.esforco && ['Esforço', `${r.esforco}/10`],
+    r.tropecos != null && ['Tropeços', num(r.tropecos)],
+  ].filter(Boolean).slice(0, 6);
 }
 
 /* ---------- Datas e progresso ---------- */

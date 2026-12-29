@@ -19,6 +19,7 @@ export const icones = {
   fechar: I('<path d="M6 6l12 12M18 6 6 18"/>'),
   subir: I('<path d="M6 15l6-6 6 6"/>'),
   descer: I('<path d="M6 9l6 6 6-6"/>'),
+  compartilhar: I('<circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.700l7.600-4.400M8.200 13.300l7.600 4.400"/>'),
   cadeado: I('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   play: '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.200v13.600a1 1 0 0 0 1.500.85l11-6.800a1 1 0 0 0 0-1.700l-11-6.800A1 1 0 0 0 8 5.200z"/></svg>',
   pausa: '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.500" y="5" width="4" height="14" rx="1.200"/><rect x="13.500" y="5" width="4" height="14" rx="1.200"/></svg>',

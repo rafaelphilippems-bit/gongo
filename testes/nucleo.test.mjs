@@ -29,10 +29,10 @@ test('o que foi pulado não conta', () => {
   assert.equal(ac.ativo, 20000); assert.equal(ac.descanso, 5000); assert.equal(ac.rounds, 0);
 });
 
-test('avisos: sino no exercício, grave no descanso, bipes e fim', () => {
+test('avisos: início do exercício, descanso, bipes e fim', () => {
   const l = n.linhaDoTempo({ ...corda, rounds: 2 }), a = n.avisos(l);
   const q = (s) => a.filter((x) => x.som === s).map((x) => x.em);
-  assert.deepEqual(q('sino'), [5000, 95000]);
+  assert.deepEqual(q('inicio'), [5000, 95000]);
   assert.deepEqual(q('descanso'), [65000, 155000]);
   assert.deepEqual(q('fim'), [185000]);
   assert.deepEqual(q('bipe').slice(0, 3), [2000, 3000, 4000]);
@@ -81,4 +81,14 @@ test('backup malformado é descartado', () => {
   assert.equal(n.limparTreino({ id: 'x', mod: 'constructor', etapas: corda.etapas }), null);
   assert.equal(n.limparRegistro({ id: 'x', mod: 'corda' }), null);
   assert.equal(n.limparTreino({ ...corda, rounds: 9999 }).rounds, 99);
+});
+
+test('imagem: só mostra o que foi anotado, no máximo seis itens', () => {
+  const r = { mod: 'corda', em: Date.now(), ativo: 1200, descanso: 600, porMod: { corda: 1200 }, rounds: 20, planejados: 20, pulos: 2400, tropecos: 0, distancia: null, reps: null, calorias: 310, estimado: true, esforco: 7 };
+  const nomes = (x) => n.itensDoCartao(x).map((i) => i[0]);
+  assert.deepEqual(nomes(r), ['Pulos', 'Calorias', 'Início', 'Tempo ativo', 'Rounds', 'Pulos por minuto']);
+  assert.equal(n.itensDoCartao(r)[1][1], '≈ 310');
+  const vazio = { ...r, pulos: null, tropecos: null, calorias: null, esforco: null, rounds: 7 };
+  assert.deepEqual(nomes(vazio), ['Início', 'Tempo ativo', 'Rounds']);
+  assert.equal(n.itensDoCartao(vazio)[2][1], '7/20');
 });
