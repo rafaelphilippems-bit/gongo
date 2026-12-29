@@ -1,5 +1,5 @@
 // Ao publicar qualquer mudança, aumente este número. É ele que atualiza o app no telefone.
-const VERSAO = 2;
+const VERSAO = 3;
 const CACHE = `gongo-v${VERSAO}`;
 const ARQUIVOS = ['./', 'app.css', 'manifest.webmanifest', 'js/app.js', 'js/nucleo.js', 'js/dados.js', 'js/som.js', 'js/icones.js', 'js/visual.js', 'js/rodar.js', 'js/mola.js', 'js/folha.js',
   'sons/sino.mp3', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/icone-mascara-512.png', 'icones/icone-180.png'];

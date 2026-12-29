@@ -3,7 +3,7 @@ import * as n from './nucleo.js';
 import * as som from './som.js';
 import { icones } from './icones.js';
 import { dados, gravarSessao, novoId, salvarRegistro } from './dados.js';
-import { $, esc, segmentos, avisar } from './visual.js';
+import { $, esc, segmentos, tubo, corNaTela, avisar } from './visual.js';
 import { perguntar } from './folha.js';
 import { avancar, poucoMovimento } from './mola.js';
 
@@ -79,13 +79,14 @@ function baixo() {
 
 function trocarFase(anunciar) {
   const { fases } = s.linha, f = fases[s.i], prox = fases[s.i + 1];
-  s.el.style.setProperty('--c', f.cor);
-  s.r.arco.setAttribute('stroke', f.cor);
+  const cor = corNaTela(f.cor);
+  s.el.style.setProperty('--c', cor);
+  s.r.arco.setAttribute('stroke', cor);
   s.r.icone.innerHTML = icones[f.tipo === 'ativo' ? f.mod : f.tipo];
   s.r.nome.textContent = f.nome;
   s.r.round.textContent = `${f.round || 1}/${s.t.rounds}`;
   s.r.seguir.innerHTML = prox
-    ? `<span class="menor">A seguir</span><b style="--c2:${prox.cor}"><i></i>${esc(prox.nome)} <span class="num">${n.tempo((prox.fim - prox.inicio) / 1000)}</span></b>`
+    ? `<span class="menor">A seguir</span><b style="--c2:${corNaTela(prox.cor)}"><i></i>${esc(prox.nome)} <span class="num">${n.tempo((prox.fim - prox.inicio) / 1000)}</span></b>`
     : '<span class="menor">A seguir</span><b>Fim do treino</b>';
   baixo();
   // Os anéis partem de onde estão na tela e correm até a nova fase.
@@ -150,11 +151,11 @@ export function comecar(treino, tela, fim, retomada) {
   tela.innerHTML = `<section class="rodar" aria-label="Treino em andamento">
     <div class="cabeca"><div><span>Decorrido</span><b class="num" data-e="decorrido"></b></div><div><span>Round</span><b class="num" data-e="round"></b></div><div><span>Restante</span><b class="num" data-e="restante"></b></div></div>
     <div class="seguir" data-e="seguir"></div>
-    <div class="roda" data-e="roda"><svg class="anel" viewBox="0 0 360 360" aria-hidden="true">
-      ${segmentos(treino, 170, 11)}
-      <circle data-e="feito" cx="180" cy="180" r="170" pathLength="1000" stroke="var(--f)" stroke-opacity=".8" stroke-width="12"/>
+    <div class="roda" data-e="roda"><svg class="anel parado" viewBox="0 0 360 360" aria-hidden="true">${segmentos(treino, 170, 11)}</svg>
+      <svg class="anel" viewBox="0 0 360 360" aria-hidden="true">
+      <circle data-e="feito" class="feito" cx="180" cy="180" r="170" pathLength="1000"/>
       <circle cx="180" cy="180" r="149" stroke="var(--tinta)" stroke-opacity=".09" stroke-width="18"/>
-      <circle data-e="arco" cx="180" cy="180" r="149" pathLength="1000" stroke-width="18" stroke-linecap="round"/>
+      <g data-e="arco" stroke-linecap="round">${tubo(149, 18)}</g>
       <g data-e="ponto"><circle cx="350" cy="180" r="8" style="fill:var(--tinta)" stroke="var(--f)" stroke-width="3"/></g></svg>
       <div class="centro"><span data-e="icone"></span><span class="nome" data-e="nome"></span><span class="relogio num" data-e="relogio" role="timer"></span></div></div>
     <div class="meio-baixo" data-e="baixo"></div>

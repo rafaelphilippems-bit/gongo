@@ -3,7 +3,7 @@ import * as som from './som.js';
 import * as rodar from './rodar.js';
 import { icones } from './icones.js';
 import { dados, gravar, novoId, salvarTreino, salvarRegistro, remover, acharTreino, acharRegistro, lerSessao, gravarSessao, textoBackup, restaurar } from './dados.js';
-import { $, esc, tintaSobre, anel, passo, avisar } from './visual.js';
+import { $, esc, tintaSobre, corNaTela, noturno, anel, passo, avisar } from './visual.js';
 import { perguntar } from './folha.js';
 import { poucoMovimento } from './mola.js';
 
@@ -89,7 +89,7 @@ const TELAS = {
       <dl class="tres"><div><dt>Ativo</dt><dd class="num" data-e="ativo"></dd></div><div><dt>Descanso</dt><dd class="num" data-e="descanso"></dd></div><div><dt>Preparo</dt><dd class="num" data-e="preparo"></dd></div></dl>
       <div class="campo"><span><strong>Rounds</strong></span>${passo('rounds', t.rounds, 'rounds')}</div>
       <div class="campo" style="display:block">${t.etapas.filter((e) => e.seg > 0).map((e) => {
-        const c = cores[t.etapas.indexOf(e)];
+        const c = corNaTela(cores[t.etapas.indexOf(e)]);
         return `<div class="etapa-lida"><span class="selo" style="--c:${c}">${icones[e.mod]}</span><span>${esc(n.nomeEtapa(e))}</span><span class="pilula" style="--c:${c};--ct:${tintaSobre(c)}">${n.tempo(e.seg)}</span></div>`;
       }).join('')}</div>
       <div class="botoes"><button class="botao forte" data-a="comecar">${icones.play} Começar</button>
@@ -117,7 +117,7 @@ const TELAS = {
     const circuito = () => `${campo('Preparo', 'Só uma vez, no começo', 'preparo', n.tempo(ed.preparo))}
       ${campo('Rounds', 'Repetições do circuito', 'rounds', ed.rounds)}
       <h2>Etapas de cada round</h2>
-      ${ed.etapas.map((e, i) => `<div class="etapa" style="--c:${cores[i]}"><div class="tipo"><span class="selo">${icones[e.mod]}</span>
+      ${ed.etapas.map((e, i) => `<div class="etapa" style="--c:${corNaTela(cores[i])}"><div class="tipo"><span class="selo">${icones[e.mod]}</span>
         <select data-mod="${i}" aria-label="Tipo da etapa ${i + 1}">${[...Object.entries(M).filter(([k]) => k !== 'circuito').map(([k, m]) => [k, m.nome]), ['descanso', 'Descanso']].map(([k, nome]) => `<option value="${k}" ${k === e.mod ? 'selected' : ''}>${nome}</option>`).join('')}</select></div>
         ${e.mod === 'descanso' ? '' : `<input class="nome" data-nome="${i}" maxlength="30" value="${esc(e.nome)}" placeholder="Nome próprio, se quiser" aria-label="Nome da etapa ${i + 1}">`}
         <div class="linha"><span class="ordem"><button data-a="sobe" data-i="${i}" aria-label="Subir etapa" ${i ? '' : 'disabled'}>${icones.subir}</button><button data-a="desce" data-i="${i}" aria-label="Descer etapa" ${i < ed.etapas.length - 1 ? '' : 'disabled'}>${icones.descer}</button><button data-a="tira" data-i="${i}" aria-label="Remover etapa" ${ed.etapas.length > 1 ? '' : 'disabled'}>${icones.fechar}</button></span>${passo(`etapas.${i}`, n.tempo(e.seg), `tempo da etapa ${i + 1}`)}</div></div>`).join('')}
@@ -193,7 +193,7 @@ const TELAS = {
       <button class="botao" style="margin-top:10px" data-a="testar">Testar os avisos</button>
       <h2>Tela</h2>
       ${chave('telaAcesa', 'Manter a tela acesa no treino', 'Os avisos dependem disso. Se a tela apagar, podem atrasar.')}
-      ${chave('escuro', 'Tema escuro', 'Gasta menos bateria em telas OLED')}
+      ${chave('noturno', 'Modo noturno', 'Gasta menos bateria em telas OLED')}
       <h2>Backup</h2>
       <p class="fraca">Seus treinos ficam só neste telefone. Guarde uma cópia no Drive ou no e-mail antes de trocar de aparelho ou limpar o Chrome.</p>
       <p class="fraca" style="margin-top:8px">${a.ultimoBackup ? `Última cópia: ${dataLonga(a.ultimoBackup)}.` : 'Nenhuma cópia feita ainda.'}</p>
@@ -209,7 +209,7 @@ function aoMudarAlvo() {
   const t = n.totais(alvo), pôr = (e, v) => { const el = $(`[data-e="${e}"]`, tela); if (el) el.textContent = n.tempo(v); };
   for (const k of ['ativo', 'descanso', 'preparo', 'total']) pôr(k, t[k]);
   const p = $('[data-e="previa"]', tela);
-  if (p) p.innerHTML = `${anel(alvo, 168, 20)}<div><span class="num">${n.tempo(t.total)}</span><br><span class="fraca">total</span></div>`;
+  if (p) p.innerHTML = `${anel(alvo, 168, noturno() ? 15 : 20)}<div><span class="num">${n.tempo(t.total)}</span><br><span class="fraca">total</span></div>`;
 }
 const lerCampo = (c) => c === 'meta' ? dados.ajustes.meta : c.startsWith('etapas.') ? alvo.etapas[+c.slice(7)].seg : alvo[c];
 const mostrarCampo = (c) => (c === 'rounds' || c === 'meta' ? lerCampo(c) : n.tempo(lerCampo(c)));
@@ -314,7 +314,7 @@ function corpoProgresso() {
       const d = new Date(r.em), m = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
       const titulo = m === mes ? '' : `<p class="fraca" style="margin:14px 0 2px">${m[0].toUpperCase() + m.slice(1)}</p>`;
       mes = m;
-      return `${titulo}<button class="linha-treino" data-a="registro" data-id="${r.id}"><span class="selo" style="--c:${M[r.mod].cor}">${icones[r.mod]}</span><span class="meio"><strong>${esc(r.nome || M[r.mod].nome)}</strong><span class="fraca menor">${d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric' })}${resultado(r) ? `. ${resultado(r)}` : ''}</span></span><span class="num">${n.tempo(r.ativo + r.descanso)}</span></button>`;
+      return `${titulo}<button class="linha-treino" data-a="registro" data-id="${r.id}"><span class="selo" style="--c:${corNaTela(M[r.mod].cor)}">${icones[r.mod]}</span><span class="meio"><strong>${esc(r.nome || M[r.mod].nome)}</strong><span class="fraca menor">${d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric' })}${resultado(r) ? `. ${resultado(r)}` : ''}</span></span><span class="num">${n.tempo(r.ativo + r.descanso)}</span></button>`;
     }).join('')}`;
   desenharGrafico(regs);
 }
@@ -405,7 +405,7 @@ const ACOES = {
   },
   chave: async ({ k }, b) => {
     const a = dados.ajustes; a[k] = !a[k]; gravar(); b.setAttribute('aria-checked', a[k]);
-    if (k === 'escuro') tema();
+    if (k === 'noturno') tema();
     if (k === 'voz' && a.voz) som.falar('Pula!');
     if (k === 'vibrar' && a.vibrar) navigator.vibrate?.(200);
   },
@@ -514,9 +514,9 @@ tela.addEventListener('change', async (e) => {
 
 /* ---------- Início ---------- */
 function tema() {
-  const e = dados.ajustes.escuro;
+  const e = dados.ajustes.noturno;
   document.documentElement.dataset.tema = e ? 'escuro' : 'claro';
-  $('meta[name="theme-color"]').content = e ? '#101214' : '#ffffff';
+  $('meta[name="theme-color"]').content = e ? '#080a10' : '#ffffff';
 }
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedidoInstalar = e; if (rota.v === 'treinos' || rota.v === 'ajustes') mostrar(rota); });
 addEventListener('appinstalled', () => { pedidoInstalar = null; if (RAIZES.includes(rota.v)) mostrar(rota); });

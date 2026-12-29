@@ -16,7 +16,7 @@ const PRONTOS = [
 ];
 const AJUSTES = {
   peso: null, meta: 3, volume: 80, sino: true, bipes: true, vibrar: true, voz: false,
-  telaAcesa: true, escuro: false, ultimoBackup: 0, avisoBackup: 0,
+  telaAcesa: true, noturno: true, ultimoBackup: 0, avisoBackup: 0,
 };
 
 export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

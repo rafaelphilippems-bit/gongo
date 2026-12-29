@@ -8,8 +8,8 @@
   color-scheme: light;
 }
 :root[data-tema="escuro"] {
-  --fundo: #101214; --faixa: #1c1f23; --linha: #30353b; --tinta: #f3f4f6; --fraca: #a5adb6;
-  --trilho: #24282d; --perigo: #ff8a80; --barra: #ff9500; --barra-fraca: #6b4715;
+  --fundo: #080a10; --faixa: #151923; --linha: #2a3040; --tinta: #f3f5fa; --fraca: #a3acbd;
+  --trilho: #1d2230; --perigo: #ff8a80; --barra: #ff9500; --barra-fraca: #6b4715;
   color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
@@ -65,7 +65,10 @@ h2 { font-size: 1.1875rem; line-height: 1.3; font-weight: 700; margin: 32px 0 12
 .mini { position: relative; width: 60px; height: 60px; flex: none; display: grid; place-items: center; }
 .mini svg.anel { position: absolute; inset: 0; width: 100%; height: 100%; }
 .anel { transform: rotate(-90deg); }
+.anel { overflow: visible; }
 .anel circle { fill: none; }
+.anel .miolo { stroke: #fff; stroke-opacity: .82; }
+.anel .feito { stroke: var(--f); stroke-opacity: .8; stroke-width: 12; }
 .novo { margin-top: 14px; }
 .instalar { border: 1px solid var(--linha); border-radius: 16px; padding: 16px; margin-bottom: 12px; display: grid; gap: 12px; }
 
@@ -152,6 +155,16 @@ body.rodando #tela { max-width: none; padding: 0; }
 .tranca button::before { content: ""; position: absolute; inset: 0; background: var(--marca); opacity: .55; transform: scaleX(0); transform-origin: left; transition: transform .2s; }
 .tranca button.segurando::before { transform: scaleX(1); transition: transform 1s linear; }
 .tranca button > * { position: relative; }
+
+/* Modo noturno: sala escura, luz só nos anéis */
+[data-tema="escuro"] .rodar { --f: color-mix(in srgb, var(--c) 5%, var(--fundo)); }
+[data-tema="escuro"] .anel .feito { stroke-width: 50; stroke-opacity: .78; }
+[data-tema="escuro"] .roda .relogio { text-shadow: 0 0 .16em color-mix(in srgb, var(--c) 75%, transparent), 0 0 .42em color-mix(in srgb, var(--c) 45%, transparent); }
+[data-tema="escuro"] .roda .centro > [data-e="icone"] { color: var(--c); }
+[data-tema="escuro"] .seguir b i { box-shadow: 0 0 10px 1px var(--c2); }
+[data-tema="escuro"] .previa { margin: 20px auto 32px; }
+/* As etapas não mudam durante o treino: em camada própria, não são redesenhadas a cada quadro. */
+.parado { will-change: transform; }
 
 /* Progresso */
 .painel { background: var(--faixa); border-radius: 20px; padding: 18px; margin-bottom: 20px; }

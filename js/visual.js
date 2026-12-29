@@ -15,15 +15,38 @@ export function tintaSobre(hex) {
   return 1.05 / (l + 0.05) >= (l + 0.05) / 0.056 ? '#ffffff' : '#15171a';
 }
 
-/** Um arco por etapa do treino inteiro. */
+/* No modo noturno cada cor tem a sua versão acesa, em neon. */
+const NEON = {
+  '#8E2FB8': '#C24DFF', '#E5383B': '#FF3D55', '#1296E0': '#1FB8FF', '#00897B': '#00F0D0', '#F26B1D': '#FF7A1F', '#D81B78': '#FF2FA0',
+  '#5B4BD6': '#7F70FF', '#4A6078': '#9DBBE0', '#946B2D': '#E5AE52', '#7CC242': '#5DFF4F', '#FFB000': '#FFD21F',
+};
+export const noturno = () => document.documentElement.dataset.tema === 'escuro';
+export const corNaTela = (hex) => (noturno() && NEON[hex]) || hex;
+
+const circulo = (r, esp, extra = '') => `<circle cx="180" cy="180" r="${r}" pathLength="1000" stroke-width="${+esp.toFixed(1)}"${extra}/>`;
+const nucleoAceso = (r, esp) => circulo(r, esp * .8) + circulo(r, esp * .28, ' class="miolo"');
+
+/**
+ * Anel que se move: o halo é feito de traços finos empilhados, e não de um filtro
+ * de desfoque, que teria de ser recalculado a cada quadro e pesaria no telefone.
+ */
+const HALO = Array.from({ length: 14 }, (_, i) => [3.7 - i * .2, .012 + .06 * (i / 13) ** 2]);
+export function tubo(r, esp) {
+  if (!noturno()) return circulo(r, esp);
+  return HALO.map(([k, o]) => circulo(r, esp * k, ` stroke-opacity="${o.toFixed(3)}"`)).join('') + nucleoAceso(r, esp);
+}
+
+/** Um arco por etapa do treino inteiro. Fica parado, então o halo pode ser desfocado de verdade. */
 export function segmentos(treino, r, esp) {
   const { fases, total } = linhaDoTempo(treino);
   const folga = fases.length > 1 ? Math.min(3.2, 420 / fases.length) : 0; // em milésimos da volta
-  return fases.map((f) => {
+  const arcos = (traco) => fases.map((f) => {
     const ini = (f.inicio / total) * 1000, tam = ((f.fim - f.inicio) / total) * 1000;
     const v = Math.max(tam - folga, tam * 0.5);
-    return `<circle cx="180" cy="180" r="${r}" pathLength="1000" stroke="${f.cor}" stroke-width="${esp}" stroke-dasharray="${v.toFixed(2)} 1000" stroke-dashoffset="${(-ini).toFixed(2)}"/>`;
+    return `<g stroke="${corNaTela(f.cor)}" stroke-dasharray="${v.toFixed(2)} 1000" stroke-dashoffset="${(-ini).toFixed(2)}">${traco}</g>`;
   }).join('');
+  if (!noturno()) return arcos(circulo(r, esp));
+  return `<g style="filter:blur(${+(esp * .7).toFixed(1)}px)">${arcos(circulo(r, esp * 1.5))}</g>${arcos(nucleoAceso(r, esp))}`;
 }
 export const anel = (treino, r, esp) => `<svg class="anel" viewBox="0 0 360 360" aria-hidden="true">${segmentos(treino, r, esp)}</svg>`;
 
