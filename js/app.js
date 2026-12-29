@@ -2,8 +2,10 @@ import * as n from './nucleo.js';
 import * as som from './som.js';
 import * as rodar from './rodar.js';
 import { icones } from './icones.js';
-import { dados, gravar, novoId, salvarTreino, salvarRegistro, apagar, acharTreino, acharRegistro, lerSessao, gravarSessao, textoBackup, restaurar } from './dados.js';
-import { $, esc, tintaSobre, anel, passo, avisar, perguntar } from './visual.js';
+import { dados, gravar, novoId, salvarTreino, salvarRegistro, remover, acharTreino, acharRegistro, lerSessao, gravarSessao, textoBackup, restaurar } from './dados.js';
+import { $, esc, tintaSobre, anel, passo, avisar } from './visual.js';
+import { perguntar } from './folha.js';
+import { poucoMovimento } from './mola.js';
 
 const tela = $('#tela'), abas = $('#abas');
 const M = n.MODALIDADES;
@@ -16,7 +18,7 @@ let liberado = false;    // o treino só abre a partir de um toque em "Começar"
 const pf = { mod: '', metrica: 'minutos', modo: 'semanas', sel: null };
 
 /* ---------- Navegação ---------- */
-const ir = (r) => { history.pushState(r, ''); mostrar(r); };
+const ir = (r) => { history.pushState(r, ''); mostrar(r, 1); };
 const trocar = (r) => { history.replaceState(r, ''); mostrar(r); };
 
 addEventListener('popstate', async (e) => {
@@ -28,10 +30,20 @@ addEventListener('popstate', async (e) => {
     if (v === 'sair') { ed = null; history.back(); }
     return;
   }
-  mostrar(e.state || { v: 'treinos' });
+  mostrar(e.state || { v: 'treinos' }, -1);
 });
 
-function mostrar(r) {
+let entrada = null;
+/** Avançar entra pela direita e voltar entra pela esquerda. Trocar de aba só esmaece. */
+function animarEntrada(sentido) {
+  entrada?.cancel();
+  // Na tela do treino só a opacidade muda: transform deslocaria o que é fixo.
+  const lado = poucoMovimento() || rota.v === 'rodar' ? 0 : sentido * 32;
+  entrada = tela.animate([{ opacity: 0, transform: lado ? `translateX(${lado}px)` : 'none' }, { opacity: 1, transform: 'none' }], { duration: lado ? 340 : 180, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+}
+
+function mostrar(r, sentido) {
+  const mudou = rota.v !== r.v || rota.id !== r.id;
   rota = r;
   alvo = null;
   if (r.v !== 'editar') ed = null;
@@ -40,6 +52,7 @@ function mostrar(r) {
   (TELAS[r.v] || TELAS.treinos)(r);
   if (!abas.hidden) desenharAbas();
   if (r.v !== 'rodar') { scrollTo(0, 0); tela.focus({ preventScroll: true }); }
+  if (mudou && rota === r) animarEntrada(sentido || 0);
 }
 function desenharAbas() {
   abas.innerHTML = [['treinos', 'Treinos', 'tabata'], ['progresso', 'Meu Progresso', 'progresso'], ['ajustes', 'Ajustes', 'ajustes']]
@@ -340,9 +353,10 @@ const ACOES = {
     c.id = novoId(); c.nome = `${c.nome} (cópia)`.slice(0, 40);
     salvarTreino(c); avisar('Treino duplicado'); trocar({ v: 'treino', id: c.id });
   },
-  'apagar-treino': async () => {
-    const id = rota.id;
-    if (await perguntar('Apagar este treino?', 'Os registros já feitos continuam no seu histórico.', [{ valor: 'sim', texto: 'Apagar', tipo: 'perigo' }, { valor: 'nao', texto: 'Manter' }]) === 'sim') { apagar('treinos', id); trocar({ v: 'treinos' }); }
+  'apagar-treino': () => {
+    const desfazer = remover('treinos', rota.id);
+    trocar({ v: 'treinos' });
+    avisar('Treino apagado', 'Desfazer', () => { desfazer(); if (rota.v === 'treinos') mostrar(rota); });
   },
   mod: ({ v }) => { ed.etapas[0].mod = v; reeditar(); },
   'mais-etapa': () => {
@@ -376,11 +390,10 @@ const ACOES = {
     avisar('Treino registrado');
     rota.fim ? trocar({ v: 'progresso' }) : history.back();
   },
-  'apagar-registro': async () => {
-    const { id, fim } = rota;
-    if (await perguntar('Apagar este registro?', 'Ele sai do histórico, dos gráficos e dos recordes. Não dá para desfazer.', [{ valor: 'sim', texto: 'Apagar', tipo: 'perigo' }, { valor: 'nao', texto: 'Manter' }]) !== 'sim') return;
-    apagar('registros', id);
-    fim ? trocar({ v: 'progresso' }) : history.back();
+  'apagar-registro': () => {
+    const desfazer = remover('registros', rota.id);
+    rota.fim ? trocar({ v: 'progresso' }) : history.back();
+    avisar('Registro apagado', 'Desfazer', () => { desfazer(); if (RAIZES.includes(rota.v)) mostrar(rota); });
   },
   filtro: ({ v }) => { pf.mod = v; corpoProgresso(); },
   metrica: ({ v }) => { pf.metrica = v; corpoProgresso(); },
@@ -420,6 +433,31 @@ const ACOES = {
   },
   importar: () => $('#arquivo').click(),
 };
+
+// Deslizar o dedo pelo gráfico lê barra por barra. O recipiente segura o ponteiro
+// porque as barras são redesenhadas a cada leitura.
+let leitura = null;
+const lerBarra = (e) => {
+  const g = $('.grafico', tela);
+  if (!g) return;
+  const c = g.getBoundingClientRect(), total = g.querySelectorAll('[data-a="barra"]').length;
+  const i = n.limitar(Math.floor(((e.clientX - c.left) / c.width) * total), [0, total - 1]);
+  if (i !== (pf.sel ?? total - 1)) { pf.sel = i; desenharGrafico(pf.mod ? dados.registros.filter((r) => r.mod === pf.mod) : dados.registros); }
+};
+tela.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('.grafico')) return;
+  leitura = { id: e.pointerId, x: e.clientX, ativa: false };
+});
+tela.addEventListener('pointermove', (e) => {
+  if (leitura?.id !== e.pointerId) return;
+  if (!leitura.ativa) {
+    if (Math.abs(e.clientX - leitura.x) < 8) return;
+    leitura.ativa = true;
+    try { $('[data-e="grafico"]', tela).setPointerCapture(e.pointerId); } catch {}
+  }
+  lerBarra(e);
+});
+for (const ev of ['pointerup', 'pointercancel']) tela.addEventListener(ev, () => { leitura = null; });
 
 function iniciar(r) {
   som.ligar(dados.ajustes.volume); // dentro do toque, para o Android liberar o som

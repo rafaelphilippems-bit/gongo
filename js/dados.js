@@ -59,7 +59,13 @@ const pôr = (lista, item) => {
 };
 export const salvarTreino = (t) => { pôr(dados.treinos, t); return gravar(); };
 export const salvarRegistro = (r) => { pôr(dados.registros, r); return gravar(); };
-export const apagar = (tipo, id) => { dados[tipo] = dados[tipo].filter((x) => x.id !== id); return gravar(); };
+/** Remove e devolve uma função que desfaz, no mesmo lugar da lista. */
+export function remover(tipo, id) {
+  const i = dados[tipo].findIndex((x) => x.id === id), item = dados[tipo][i];
+  if (!item) return () => {};
+  dados[tipo].splice(i, 1); gravar();
+  return () => { if (!dados[tipo].some((x) => x.id === id)) dados[tipo].splice(i, 0, item); gravar(); };
+}
 export const acharTreino = (id) => dados.treinos.find((t) => t.id === id);
 export const acharRegistro = (id) => dados.registros.find((r) => r.id === id);
 

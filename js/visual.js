@@ -33,18 +33,18 @@ export const passo = (campo, valor, rotulo) => `<span class="passo">
   <button type="button" data-passo="${campo}" data-d="1" aria-label="Aumentar ${esc(rotulo)}">${icones.mais}</button></span>`;
 
 let relogio;
-export function avisar(txt) {
+/** Mensagem curta. Com `acao`, mostra um botão (por exemplo, Desfazer). */
+export function avisar(txt, rotulo, acao) {
   const el = $('#aviso');
-  el.textContent = txt; el.classList.add('on');
-  clearTimeout(relogio); relogio = setTimeout(() => el.classList.remove('on'), 3200);
-}
-
-/** Pergunta em folha inferior. Resolve com o valor do botão, ou null ao fechar. */
-export function perguntar(titulo, corpo, botoes) {
-  const d = $('#folha');
-  if (d.open) d.close();
-  d.innerHTML = `<form method="dialog"><h2>${esc(titulo)}</h2><p class="fraca">${esc(corpo)}</p><div class="botoes">${botoes.map((b) => `<button class="botao ${b.tipo || ''}" value="${b.valor}">${esc(b.texto)}</button>`).join('')}</div></form>`;
-  d.returnValue = '';
-  d.showModal();
-  return new Promise((ok) => d.addEventListener('close', () => ok(d.returnValue || null), { once: true }));
+  el.textContent = txt;
+  const fechar = () => el.classList.remove('on');
+  el.classList.toggle('com-acao', !!acao);
+  if (acao) {
+    const b = document.createElement('button');
+    b.textContent = rotulo;
+    b.onclick = () => { fechar(); acao(); };
+    el.append(b);
+  }
+  el.classList.add('on');
+  clearTimeout(relogio); relogio = setTimeout(fechar, acao ? 7000 : 3200);
 }

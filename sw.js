@@ -1,7 +1,7 @@
 // Ao publicar qualquer mudança, aumente este número. É ele que atualiza o app no telefone.
-const VERSAO = 1;
+const VERSAO = 2;
 const CACHE = `gongo-v${VERSAO}`;
-const ARQUIVOS = ['./', 'app.css', 'manifest.webmanifest', 'js/app.js', 'js/nucleo.js', 'js/dados.js', 'js/som.js', 'js/icones.js', 'js/visual.js', 'js/rodar.js',
+const ARQUIVOS = ['./', 'app.css', 'manifest.webmanifest', 'js/app.js', 'js/nucleo.js', 'js/dados.js', 'js/som.js', 'js/icones.js', 'js/visual.js', 'js/rodar.js', 'js/mola.js', 'js/folha.js',
   'sons/sino.mp3', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/icone-mascara-512.png', 'icones/icone-180.png'];
 
 self.addEventListener('install', (e) => e.waitUntil((async () => {

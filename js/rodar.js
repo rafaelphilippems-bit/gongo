@@ -3,7 +3,9 @@ import * as n from './nucleo.js';
 import * as som from './som.js';
 import { icones } from './icones.js';
 import { dados, gravarSessao, novoId, salvarRegistro } from './dados.js';
-import { $, esc, segmentos, perguntar, avisar } from './visual.js';
+import { $, esc, segmentos, avisar } from './visual.js';
+import { perguntar } from './folha.js';
+import { avancar, poucoMovimento } from './mola.js';
 
 let s = null, quadro = 0, laco = 0, trava = null, aoFim = null;
 export const ativo = () => !!s;
@@ -54,7 +56,7 @@ function saltar(i) {
   if (!s) return;
   if (i >= s.linha.fases.length) return concluir(true);
   s.pos = s.linha.fases[Math.max(0, i)].inicio;
-  ancorar(); s.i = -1; passar(); ressoar(); pintar();
+  ancorar(); s.i = -1; passar(); ressoar(); s.txt = ''; pintar();
 }
 
 function alternar(rodando) {
@@ -86,7 +88,14 @@ function trocarFase(anunciar) {
     ? `<span class="menor">A seguir</span><b style="--c2:${prox.cor}"><i></i>${esc(prox.nome)} <span class="num">${n.tempo((prox.fim - prox.inicio) / 1000)}</span></b>`
     : '<span class="menor">A seguir</span><b>Fim do treino</b>';
   baixo();
+  // Os anéis partem de onde estão na tela e correm até a nova fase.
+  if (s.arcoVisto != null && !poucoMovimento()) {
+    s.arco = { x: s.arcoVisto - (f.fim - s.pos) / (f.fim - f.inicio), v: s.arco.v };
+    s.volta = { x: s.voltaVista - s.pos / s.linha.total, v: s.volta.v };
+  }
   if (!anunciar) return;
+  // O golpe do anel sai no mesmo instante do sino e da vibração.
+  if (f.tipo === 'ativo') bater(s.r.roda, 1.035, 420);
   const aj = dados.ajustes;
   if (aj.vibrar) navigator.vibrate?.(f.tipo === 'ativo' ? 350 : f.tipo === 'descanso' ? [120, 90, 120] : 60);
   if (aj.voz) {
@@ -98,11 +107,21 @@ function trocarFase(anunciar) {
   }
 }
 
+const bater = (el, escala, ms) => { if (!poucoMovimento()) el.animate([{ transform: `scale(${escala})` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.22, 1, .36, 1)' }); };
+const mexendo = () => Math.abs(s.arco.x) > 0.0005 || Math.abs(s.volta.x) > 0.0005;
+
 function pintar() {
   if (!s) return;
+  const agora = performance.now(), dt = (agora - s.pintado) / 1000;
+  s.pintado = agora;
+  for (const m of [s.arco, s.volta]) {
+    avancar(m, 0, dt, 1, 0.4);
+    if (Math.abs(m.x) < 0.0005 && Math.abs(m.v) < 0.01) m.x = m.v = 0;
+  }
   const f = s.linha.fases[s.i], falta = f.fim - s.pos;
   const txt = n.tempo(Math.ceil(falta / 1000));
   if (txt !== s.txt) {
+    if (s.txt && s.rodando && falta <= 3000 && falta > 0) bater(s.r.relogio, 1.09, 300);
     s.txt = txt;
     s.r.relogio.textContent = txt;
     s.r.relogio.classList.toggle('longo', txt.length > 4);
@@ -111,15 +130,17 @@ function pintar() {
     s.r.restante.textContent = n.tempo(resta);
     s.r.decorrido.textContent = n.tempo(s.linha.total / 1000 - resta);
   }
-  const parte = falta / (f.fim - f.inicio);
+  const parte = Math.min(1, Math.max(0, falta / (f.fim - f.inicio) + s.arco.x));
+  s.arcoVisto = parte;
   s.r.arco.setAttribute('stroke-dasharray', `${(parte * 1000).toFixed(1)} 1000`);
   s.r.arco.style.visibility = parte < 0.002 ? 'hidden' : '';
-  const feito = s.pos / s.linha.total;
+  const feito = Math.min(1, Math.max(0, s.pos / s.linha.total + s.volta.x));
+  s.voltaVista = feito;
   s.r.feito.setAttribute('stroke-dasharray', `${(feito * 1000).toFixed(2)} 1000`);
   s.r.ponto.setAttribute('transform', `rotate(${(feito * 360).toFixed(2)} 180 180)`);
 }
 
-const animar = () => { if (!s) return; if (s.rodando) { passar(); pintar(); } quadro = requestAnimationFrame(animar); };
+const animar = () => { if (!s) return; if (s.rodando) passar(); if (s && (s.rodando || mexendo())) pintar(); quadro = requestAnimationFrame(animar); };
 
 /* ---------- Começo e fim ---------- */
 export function comecar(treino, tela, fim, retomada) {
@@ -129,7 +150,7 @@ export function comecar(treino, tela, fim, retomada) {
   tela.innerHTML = `<section class="rodar" aria-label="Treino em andamento">
     <div class="cabeca"><div><span>Decorrido</span><b class="num" data-e="decorrido"></b></div><div><span>Round</span><b class="num" data-e="round"></b></div><div><span>Restante</span><b class="num" data-e="restante"></b></div></div>
     <div class="seguir" data-e="seguir"></div>
-    <div class="roda"><svg class="anel" viewBox="0 0 360 360" aria-hidden="true">
+    <div class="roda" data-e="roda"><svg class="anel" viewBox="0 0 360 360" aria-hidden="true">
       ${segmentos(treino, 170, 11)}
       <circle data-e="feito" cx="180" cy="180" r="170" pathLength="1000" stroke="var(--f)" stroke-opacity=".8" stroke-width="12"/>
       <circle cx="180" cy="180" r="149" stroke="var(--tinta)" stroke-opacity=".09" stroke-width="18"/>
@@ -142,7 +163,7 @@ export function comecar(treino, tela, fim, retomada) {
   </section>`;
   const el = $('.rodar', tela), r = {};
   el.querySelectorAll('[data-e]').forEach((x) => { r[x.dataset.e] = x; });
-  s = { t: treino, linha, el, r, i: -1, pos: retomada?.pos || 0, ac: retomada?.ac || n.novoAcumulado(), em: retomada?.em || Date.now(), rodando: false, guardada: Date.now(), base: 0 };
+  s = { t: treino, linha, el, r, i: -1, pos: retomada?.pos || 0, ac: retomada?.ac || n.novoAcumulado(), em: retomada?.em || Date.now(), rodando: false, guardada: Date.now(), base: 0, arco: { x: 0, v: 0 }, volta: { x: 0, v: 0 }, arcoVisto: null, voltaVista: 0, pintado: performance.now() };
   ancorar();
   el.addEventListener('click', clicar);
   prepararTranca();
